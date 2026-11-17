@@ -11,7 +11,11 @@ from sqlparse.exceptions import SQLParseError
 
 from cratedb_mcp.knowledge import DocumentationIndex, Queries
 from cratedb_mcp.settings import Settings
+from cratedb_mcp.util.http_client import read_at_most, uncompressed_client
 from cratedb_mcp.util.sql import SqlStatementClassifier, sql_is_permitted
+
+MAX_RESPONSE_BYTES = 5_000_000
+cratedb_client = uncompressed_client()
 
 
 class CrateError(ToolError):
@@ -20,6 +24,10 @@ class CrateError(ToolError):
 
 class StatementTimeout(ToolError):
     """CrateDB did not answer a statement within the HTTP timeout."""
+
+
+class AnswerTooLarge(ToolError):
+    """CrateDB's answer is larger than the server reads."""
 
 
 def shorten(text: str, limit: int) -> str:
@@ -76,22 +84,29 @@ def sql_endpoint() -> t.Tuple[httpx.URL, t.Optional[t.Tuple[str, str]]]:
 
 
 def query_cratedb(query: str, args: t.Optional[t.List[t.Any]] = None) -> dict:
-    """Send the SQL `query` to the configured CrateDB server and return the result."""
+    """Send the SQL `query` to the configured CrateDB server and return its answer."""
+    timeout = Settings.http_timeout()
     url, auth = sql_endpoint()
     payload: t.Dict[str, t.Any] = {"stmt": query}
     if args is not None:
         payload["args"] = args
-    response = httpx.post(url, json=payload, auth=auth, timeout=Settings.http_timeout())
-    try:
-        answer = response.json()
-    except ValueError:
-        answer = None
-    if has_crate_shape(answer, response.is_success):
-        return answer
-    text = shorten(response.text.strip(), 200)
-    raise ToolError(
-        f"CrateDB answered HTTP {response.status_code}" + (f": {text}" if text else ".")
-    )
+    with cratedb_client.stream("POST", url, json=payload, auth=auth, timeout=timeout) as response:
+        body = read_at_most(response, MAX_RESPONSE_BYTES)
+        if body is None:
+            raise AnswerTooLarge(
+                f"The answer from CrateDB is larger than the {MAX_RESPONSE_BYTES:,} bytes "
+                "the server reads."
+            )
+        try:
+            answer = json.loads(body)
+        except ValueError:
+            answer = None
+        if has_crate_shape(answer, response.is_success):
+            return answer
+        text = shorten(body.decode(errors="replace").strip(), 200)
+        raise ToolError(
+            f"CrateDB answered HTTP {response.status_code}" + (f": {text}" if text else ".")
+        )
 
 
 def has_crate_shape(answer: t.Any, success: bool) -> bool:
@@ -136,13 +151,18 @@ NARROW_ADVICE = (
 
 
 def run_query(query: str, advice: str = NARROW_ADVICE) -> dict:
-    """Run a query written by the model, and give `advice` when it is too slow."""
+    """Run a query written by the model, with `advice` for one that is too slow or too large."""
     try:
         return query_result(query)
     except StatementTimeout as e:
         raise ToolError(
             f"The query did not finish within the {Settings.http_timeout():g}-second timeout. "
             + advice
+        ) from e
+    except AnswerTooLarge as e:
+        raise ToolError(
+            f"The result is larger than the {MAX_RESPONSE_BYTES:,} bytes the server reads. "
+            "Add a LIMIT, select fewer columns, or aggregate the query."
         ) from e
 
 
