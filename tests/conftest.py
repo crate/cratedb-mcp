@@ -1,3 +1,4 @@
+import importlib.resources
 import typing as t
 
 import httpx
@@ -42,3 +43,9 @@ def answer_with(mocker):
     return lambda answer: mocker.patch.object(
         httpx.HTTPTransport, "handle_request", lambda _, request: answer(request)
     )
+
+
+@pytest.fixture
+def builtin_instructions():
+    """The text of the bundled instructions file."""
+    return (importlib.resources.files("cratedb_mcp.prompt") / "instructions.md").read_text().strip()

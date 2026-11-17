@@ -3,6 +3,7 @@ from unittest import mock
 
 import fastmcp.server.server
 import httpx2
+import pytest
 from click.testing import CliRunner
 from starlette.testclient import TestClient
 
@@ -47,7 +48,7 @@ def test_cli_help():
     assert "Display the system prompt" in result.output
 
 
-def test_cli_show_prompt():
+def test_cli_show_prompt(builtin_instructions):
     """
     Verify `cratedb-mcp show-prompt` works as expected.
     """
@@ -62,8 +63,33 @@ def test_cli_show_prompt():
 
     # Verify the outcome.
     assert result.exit_code == 0, result.output
-    assert "Rules for writing SQL queries" in result.output
-    assert "Tool instructions" in result.output
+    assert result.output.strip() == builtin_instructions
+
+
+@pytest.mark.parametrize(
+    "args, env",
+    [
+        (["--instructions=custom-instructions", "--conventions=custom-conventions"], {}),
+        (
+            [],
+            {
+                "CRATEDB_MCP_INSTRUCTIONS": "custom-instructions",
+                "CRATEDB_MCP_CONVENTIONS": "custom-conventions",
+            },
+        ),
+    ],
+    ids=["option", "environment"],
+)
+def test_cli_serve_hands_instructions_and_conventions_to_server(mocker, args, env):
+    """
+    Verify `cratedb-mcp serve` sends the given instructions and conventions to clients.
+    """
+    run_mock = mocker.patch.object(fastmcp.server.server.FastMCP, "run_async", autospec=True)
+
+    CliRunner().invoke(cli, args=["serve", *args], env=env, catch_exceptions=False)
+
+    server = run_mock.call_args.args[0]
+    assert server.instructions == "custom-instructions\n\ncustom-conventions"
 
 
 def test_cli_no_command_no_option():

@@ -132,14 +132,14 @@ def http_auth(auth_disabled: bool) -> t.Optional[BearerTokenVerifier]:
     envvar="CRATEDB_MCP_INSTRUCTIONS",
     type=str,
     required=False,
-    help="If you want to change the default instructions prompt, use this option",
+    help="If you want to replace the built-in instructions text, use this option",
 )
 @click.option(
     "--conventions",
     envvar="CRATEDB_MCP_CONVENTIONS",
     type=str,
     required=False,
-    help="If you want to add custom conventions to the prompt, use this option",
+    help="If you want to add custom conventions to the instructions, use this option",
 )
 @click.pass_context
 def serve(

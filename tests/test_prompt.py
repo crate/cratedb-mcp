@@ -1,25 +1,35 @@
+import asyncio
 import io
+import re
 
 import httpx
 import pytest
+from fastmcp import Client
 
 from cratedb_mcp.__main__ import mcp
+from cratedb_mcp.core import CrateDbMcp
 from cratedb_mcp.prompt import InstructionsPrompt
 
 
-def test_default():
+def test_default(builtin_instructions):
     """
-    The default instructions are bundled from general and MCP-related instructions.
+    The default instructions are the text of the bundled file and nothing else.
     """
-    instructions_text = mcp.instructions
+    assert mcp.instructions == builtin_instructions
 
-    # MCP instructions.
-    assert "Tool instructions" in instructions_text
 
-    # General instructions.
-    assert "Things to remember when working with CrateDB" in instructions_text
-    assert "Rules for writing SQL queries" in instructions_text
-    assert "Core writing principles" in instructions_text
+def test_default_names_registered_tools(builtin_instructions):
+    """
+    Every tool the default instructions name in backticks is registered by the server.
+    """
+
+    async def fetch():
+        async with Client(CrateDbMcp().mcp) as client:
+            return {tool.name for tool in await client.list_tools()}
+
+    mentioned = set(re.findall(r"`([a-z]+(?:_[a-z]+)+)`", builtin_instructions))
+    assert mentioned
+    assert mentioned <= asyncio.run(fetch())
 
 
 def test_custom_instructions():
@@ -30,14 +40,13 @@ def test_custom_instructions():
     assert instructions.render() == "custom-instruction"
 
 
-def test_custom_conventions():
+def test_custom_conventions(builtin_instructions):
     """
     Verify custom conventions are added to the built-in ones.
     """
     instructions = InstructionsPrompt(conventions="custom-convention")
     prompt = instructions.render()
-    assert "custom-convention" in prompt
-    assert "Core writing principles" in prompt
+    assert prompt == f"{builtin_instructions}\n\ncustom-convention"
 
 
 def test_fragment_local(tmp_path):
