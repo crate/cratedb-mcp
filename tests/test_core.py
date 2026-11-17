@@ -25,7 +25,7 @@ def tool_hints():
 
 def test_tools_declare_title_and_read_only_hints():
     tools = tool_hints()
-    assert len(tools) == 9
+    assert len(tools) == 10
     for name, (title, hints) in tools.items():
         assert title, name
         assert hints["readOnlyHint"] is True, name
@@ -83,6 +83,7 @@ CALLS = {
     "describe_table": {"schema": "sys", "table": "summits"},
     "get_cratedb_documentation_index": {},
     "get_cluster_health": {},
+    "analyze_table_layout": {},
 }
 
 
@@ -101,6 +102,15 @@ RESULT_FIELDS = {
     },
     "get_cratedb_documentation_index": {"result"},
     "get_cluster_health": CRATE_RESULT | {"truncated", "rows_returned", "note"},
+    "analyze_table_layout": {
+        "cpus",
+        "max_shards_per_node",
+        "busiest_node_shards",
+        "findings",
+        "tables",
+        "truncated",
+        "note",
+    },
     "fetch_cratedb_docs": {"result"},
 }
 
@@ -123,6 +133,7 @@ def test_tools_declare_named_result_fields():
     [
         *CALLS.items(),
         ("query_sql", {"query": "SELECT x FROM generate_series(1, 1500) AS t(x)"}),
+        ("analyze_table_layout", {"schema": "sys", "table": "summits"}),
     ],
 )
 def test_results_validate_against_declared_schema(name, arguments):

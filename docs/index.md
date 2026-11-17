@@ -62,11 +62,12 @@ The CrateDB MCP Server provides three families of tools.
 
 :Text-to-SQL:
 
-  The tools `list_schemas`, `list_tables`, `describe_table` and
-  `query_sql` talk to a CrateDB database cluster to inquire database
-  and table metadata, and table content. The tools `get_table_columns` and
-  `get_table_metadata` are deprecated in favour of `list_schemas`, `list_tables`
-  and `describe_table`, and the next minor release removes them.
+  The tools `list_schemas`, `list_tables`, `describe_table`,
+  `analyze_table_layout` and `query_sql` talk to a CrateDB database cluster to
+  inquire database and table metadata, shard layout, and table content. The tools
+  `get_table_columns` and `get_table_metadata` are deprecated in favour of
+  `list_schemas`, `list_tables` and `describe_table`, and the next minor release
+  removes them.
 
 :Documentation inquiry:
 

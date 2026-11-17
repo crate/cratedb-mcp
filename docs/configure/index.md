@@ -59,8 +59,9 @@ By default a result holds at most 1,000 rows and 50,000 characters of rows, and
 the `limit` argument, never for more. The caps and `limit` cut a result after
 CrateDB has run the query and sent every row, so they do not make a query cheaper.
 Both caps also bound what `list_schemas`, `list_tables` and `get_cluster_health`
-return. The character cap alone bounds the definition `describe_table` returns. When
-an answer is cut, it says so in `truncated` and explains why in `note`.
+return. The character cap alone bounds the definition `describe_table` returns. It
+also bounds the tables `analyze_table_layout` returns, besides its `max_tables`
+argument. When an answer is cut, it says so in `truncated` and explains why in `note`.
 ```shell
 export CRATEDB_MCP_MAX_ROWS=1000
 export CRATEDB_MCP_MAX_CHARS=50000
@@ -132,6 +133,7 @@ user holds `DQL` on single schemas only, as in the example.
 | `get_cratedb_documentation_index` | No right on the database | The documentation index |
 | `fetch_cratedb_docs` | No right on the database | The documentation page |
 | `get_cluster_health` | `DQL` on `sys` | CrateDB's error `Schema 'sys' unknown` |
+| `analyze_table_layout` | `DQL` on the tables, and on `sys` for shard counts, sizes and findings | The tables with their shard and partition settings, without shard counts, sizes and findings, and a note that says so |
 
 For a remote cluster, use `https` in the cluster URL.
 ```shell

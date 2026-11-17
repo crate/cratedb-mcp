@@ -190,3 +190,10 @@ def test_query_sql_fails_a_limit_below_one(limit):
     is_error, text = call("query_sql", {"query": "SELECT 42", "limit": limit})
     assert is_error is True
     assert "limit\n  Input should be greater than or equal to 1" in text
+
+
+@pytest.mark.parametrize("max_tables, bound", [(0, "greater"), (1001, "less")])
+def test_analyze_table_layout_fails_max_tables_out_of_range(max_tables, bound):
+    is_error, text = call("analyze_table_layout", {"max_tables": max_tables})
+    assert is_error is True
+    assert f"max_tables\n  Input should be {bound} than or equal to" in text
