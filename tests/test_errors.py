@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 
 import httpx
@@ -8,6 +9,7 @@ from sqlparse.exceptions import SQLParseError
 
 from cratedb_mcp import tool
 from cratedb_mcp.core import CrateDbMcp
+from cratedb_mcp.settings import Settings
 
 
 def call(name, arguments):
@@ -110,7 +112,8 @@ def test_timeout_fails_the_call_with_advice_only_for_a_query_that_runs(
 def test_failed_connection_fails_the_call_without_advice_to_narrow_the_query(
     mocker, answer_with, failure, message
 ):
-    mocker.patch.object(tool, "HTTP_URL", "http://mcp:s3cret-pw@crate.example:4200")
+    address = httpx.URL("http://mcp:s3cret-pw@crate.example:4200")
+    mocker.patch.object(Settings, "cluster_url", return_value=address)
 
     def fail(request):
         raise failure
@@ -161,12 +164,15 @@ def test_failed_connection_fails_the_call_without_advice_to_narrow_the_query(
     ],
 )
 def test_answer_that_is_not_crates_fails_with_status_and_body_only(
-    mocker, answer_with, status, body, content_type, message
+    mocker, answer_with, caplog, status, body, content_type, message
 ):
-    mocker.patch.object(tool, "HTTP_URL", "http://mcp:s3cret-pw@crate.example:4200")
+    address = httpx.URL("http://mcp:s3cret-pw@crate.example:4200")
+    mocker.patch.object(Settings, "cluster_url", return_value=address)
     response = httpx.Response(status, content=body, headers={"Content-Type": content_type})
     answer_with(lambda request: response)
+    caplog.set_level(logging.DEBUG)
     assert call("query_sql", {"query": "SELECT 1"}) == (True, message)
+    assert "s3cret-pw" not in caplog.text
 
 
 @pytest.mark.parametrize(
