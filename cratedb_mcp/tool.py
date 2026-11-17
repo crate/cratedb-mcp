@@ -11,7 +11,7 @@ from sqlparse.exceptions import SQLParseError
 
 from cratedb_mcp.knowledge import DocumentationIndex, Queries
 from cratedb_mcp.settings import HTTP_URL, Settings
-from cratedb_mcp.util.sql import sql_is_permitted
+from cratedb_mcp.util.sql import SqlStatementClassifier, sql_is_permitted
 
 
 class CrateError(ToolError):
@@ -125,14 +125,19 @@ def query_rows(query: str, args: t.Optional[t.List[t.Any]] = None) -> t.List[t.L
     return query_result(query, args)["rows"]
 
 
-def run_query(query: str) -> dict:
-    """Run a query written by the model, and advise narrowing one that is too slow."""
+NARROW_ADVICE = (
+    "Narrow it with a WHERE clause, an aggregation or a LIMIT instead of running it again."
+)
+
+
+def run_query(query: str, advice: str = NARROW_ADVICE) -> dict:
+    """Run a query written by the model, and give `advice` when it is too slow."""
     try:
         return query_result(query)
     except StatementTimeout as e:
         raise ToolError(
             f"The query did not finish within the {Settings.http_timeout():g}-second timeout. "
-            "Narrow it with a WHERE clause, an aggregation or a LIMIT instead of running it again."
+            + advice
         ) from e
 
 
@@ -177,12 +182,15 @@ def query_sql(query: str, limit: t.Optional[t.Annotated[int, Field(ge=1)]] = Non
     """
     with read_only_check():
         permitted = sql_is_permitted(query)
+        keyword = SqlStatementClassifier(query).keyword
     if not permitted:
         raise ToolError(
             "Only one SELECT, WITH, VALUES or SHOW statement, or an EXPLAIN of a SELECT, "
             "WITH or VALUES statement, is allowed."
         )
     result = run_query(query)
+    if keyword == "EXPLAIN":
+        return BoundedResult(**bound_plan(result))
     rows, note = bound_rows(
         result["rows"],
         Settings.max_rows(),
@@ -243,6 +251,68 @@ def fit_text(text: str, fits: t.Callable[[str], bool]) -> str:
         else:
             longest = middle - 1
     return text[:kept] + "…" if kept else ""
+
+
+def bound_plan(plan: dict, option: t.Optional[str] = None) -> dict:
+    """
+    Cut a plan that passes the character cap to its final step, and that step to the cap.
+    `option` names the EXPLAIN option the plan was made with, which the note advises to drop.
+    """
+    char_cap = Settings.max_chars()
+    if sum(row_chars(row) for row in plan["rows"]) <= char_cap:
+        return {**plan, "truncated": False}
+    final = plan["rows"][-1]
+    rows = [final]
+    if row_chars(final) > char_cap:
+        *step, cell = final
+        if not isinstance(cell, str):
+            cell = json.dumps(cell, ensure_ascii=False, separators=(",", ":"))
+        shown = fit_text(cell, lambda part: row_chars([*step, part]) <= char_cap)
+        rows = [[*step, shown]] if shown else []
+    shorter = "A narrower query"
+    if option:
+        shorter += f", or one explained without `{option}`,"
+    note = (
+        f"The plan is longer than the cap of {char_cap} characters, so the answer holds as "
+        f"much of its final step as fits. {shorter} gives a shorter plan."
+    )
+    return {**plan, "rows": rows, "truncated": True, "note": note}
+
+
+def explain_query(
+    query: str, analyze: bool = False, verbose: bool = False, costs: bool = True
+) -> BoundedResult:
+    """
+    Show how CrateDB runs a SELECT query, to find out why it is slow.
+    `costs` adds the planner's row estimates, and `verbose` shows the plan
+    after each optimizer step. `analyze` runs the whole query, so it costs as
+    much as the query itself, and no row limit applies. It returns the timings
+    per shard, with the Lucene query each shard used. In that output,
+    `MatchAllDocsQuery` means no filter reached the index, and
+    `GenericFunctionQuery` means CrateDB tests the filter row by row instead
+    of using the index. With `analyze`, CrateDB ignores `costs` and cannot
+    show `verbose`.
+    """
+    if analyze and verbose:
+        raise ToolError("CrateDB cannot combine `analyze` and `verbose`; choose one.")
+    with read_only_check():
+        permitted = sql_is_permitted(query)
+        keyword = SqlStatementClassifier(query).keyword
+    if keyword == "EXPLAIN":
+        raise ToolError(
+            "Pass the query without EXPLAIN; `analyze`, `verbose` and `costs` set its options."
+        )
+    if keyword not in ("SELECT", "WITH", "VALUES") or not permitted:
+        raise ToolError("Only one SELECT, WITH or VALUES statement can be explained.")
+    if analyze:
+        result = run_query(
+            f"EXPLAIN (ANALYZE true) {query}",
+            "Explain it without `analyze`, or narrow it with a WHERE clause or a LIMIT.",
+        )
+        return BoundedResult(**bound_plan(result, "analyze"))
+    options = f"COSTS {str(costs).lower()}, VERBOSE {str(verbose).lower()}"
+    result = query_result(f"EXPLAIN ({options}) {query}")
+    return BoundedResult(**bound_plan(result, "verbose" if verbose else None))
 
 
 SYSTEM_SCHEMAS = ("information_schema", "pg_catalog", "sys")

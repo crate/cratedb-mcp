@@ -28,10 +28,20 @@ def call(name, arguments):
             "RelationUnknown[Relation 'doc.unknown_table' unknown] (error code 4041)",
         ),
         (
+            "explain_query",
+            {"query": "SELECT * FROM doc.unknown_table"},
+            "RelationUnknown[Relation 'doc.unknown_table' unknown] (error code 4041)",
+        ),
+        (
             "query_sql",
             {"query": "DELETE FROM doc.unknown_table"},
             "Only one SELECT, WITH, VALUES or SHOW statement, or an EXPLAIN of a SELECT, WITH or "
             "VALUES statement, is allowed.",
+        ),
+        (
+            "explain_query",
+            {"query": "SELECT 42", "analyze": True, "verbose": True},
+            "CrateDB cannot combine `analyze` and `verbose`; choose one.",
         ),
         (
             "describe_table",
@@ -42,7 +52,9 @@ def call(name, arguments):
     ],
     ids=[
         "crate-error",
+        "crate-error-in-explain",
         "refused-statement",
+        "invalid-arguments",
         "unknown-table",
     ],
 )
@@ -54,6 +66,10 @@ NARROW_TIMEOUT = (
     "The query did not finish within the 30-second timeout. Narrow it with a WHERE clause, "
     "an aggregation or a LIMIT instead of running it again."
 )
+ANALYZE_TIMEOUT = (
+    "The query did not finish within the 30-second timeout. Explain it without `analyze`, "
+    "or narrow it with a WHERE clause or a LIMIT."
+)
 PLAIN_TIMEOUT = "CrateDB did not answer within the 30-second timeout."
 
 
@@ -61,12 +77,14 @@ PLAIN_TIMEOUT = "CrateDB did not answer within the 30-second timeout."
     ("name", "arguments", "message"),
     [
         ("query_sql", {"query": "SELECT 42"}, NARROW_TIMEOUT),
+        ("explain_query", {"query": "SELECT 42", "analyze": True}, ANALYZE_TIMEOUT),
+        ("explain_query", {"query": "SELECT 42"}, PLAIN_TIMEOUT),
         ("list_schemas", {}, PLAIN_TIMEOUT),
         ("describe_table", {"schema": "doc", "table": "t"}, PLAIN_TIMEOUT),
         ("get_cluster_health", {}, PLAIN_TIMEOUT),
     ],
 )
-def test_timeout_fails_the_call_with_advice_only_for_the_model_query(
+def test_timeout_fails_the_call_with_advice_only_for_a_query_that_runs(
     mocker, name, arguments, message
 ):
     mocker.patch.object(tool, "query_cratedb", side_effect=httpx.ReadTimeout("timed out"))
