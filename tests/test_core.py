@@ -25,7 +25,7 @@ def tool_hints():
 
 def test_tools_declare_title_and_read_only_hints():
     tools = tool_hints()
-    assert len(tools) == 9
+    assert len(tools) == 10
     assert tools["explain_query"][0] == "Explain query"
     for name, (title, hints) in tools.items():
         assert title, name
@@ -78,6 +78,7 @@ CALLS = {
     "get_cratedb_documentation_index": {},
     "get_cluster_health": {},
     "diagnose_workload": {"view": "slow"},
+    "analyze_table_layout": {},
 }
 
 
@@ -111,6 +112,15 @@ RESULT_FIELDS = {
         "rows_returned",
         "note",
     },
+    "analyze_table_layout": {
+        "cpus",
+        "max_shards_per_node",
+        "busiest_node_shards",
+        "findings",
+        "tables",
+        "truncated",
+        "note",
+    },
     "fetch_cratedb_docs": {"result"},
 }
 
@@ -133,6 +143,7 @@ def test_tools_declare_named_result_fields():
     [
         *CALLS.items(),
         ("query_sql", {"query": "SELECT x FROM generate_series(1, 1500) AS t(x)"}),
+        ("analyze_table_layout", {"schema": "sys", "table": "summits"}),
     ],
 )
 def test_results_validate_against_declared_schema(name, arguments):
