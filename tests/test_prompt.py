@@ -6,7 +6,6 @@ import httpx
 import pytest
 from fastmcp import Client
 
-from cratedb_mcp.__main__ import mcp
 from cratedb_mcp.core import CrateDbMcp
 from cratedb_mcp.prompt import InstructionsPrompt
 
@@ -15,7 +14,7 @@ def test_default(builtin_instructions):
     """
     The default instructions are the text of the bundled file and nothing else.
     """
-    assert mcp.instructions == builtin_instructions
+    assert CrateDbMcp().mcp.instructions == builtin_instructions
 
 
 def test_default_names_registered_tools(builtin_instructions):
