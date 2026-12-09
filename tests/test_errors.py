@@ -113,10 +113,31 @@ def test_failed_connection_fails_the_call_without_advice_to_narrow_the_query(
         ),
         (502, b"", "text/plain", "CrateDB answered HTTP 502."),
         (503, b"x" * 1_000, "text/plain", "CrateDB answered HTTP 503: " + "x" * 200 + "…"),
+        (
+            502,
+            b'{"error": "Bad Gateway"}',
+            "application/json",
+            'CrateDB answered HTTP 502: {"error": "Bad Gateway"}',
+        ),
+        (
+            401,
+            b'{"message": "Unauthorized"}',
+            "application/json",
+            'CrateDB answered HTTP 401: {"message": "Unauthorized"}',
+        ),
+        (200, b"[]", "application/json", "CrateDB answered HTTP 200: []"),
     ],
-    ids=["unauthorized", "proxy-page", "empty", "long"],
+    ids=[
+        "unauthorized",
+        "proxy-page",
+        "empty",
+        "long",
+        "error-that-is-text",
+        "unauthorized-json",
+        "json-array",
+    ],
 )
-def test_answer_that_is_not_json_fails_with_status_and_body_only(
+def test_answer_that_is_not_crates_fails_with_status_and_body_only(
     mocker, answer_with, status, body, content_type, message
 ):
     mocker.patch.object(tool, "HTTP_URL", "http://mcp:s3cret-pw@crate.example:4200")

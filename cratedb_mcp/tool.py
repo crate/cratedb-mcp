@@ -34,12 +34,25 @@ def query_cratedb(query: str) -> dict:
 
     response = httpx.post(f"{url}/_sql", json={"stmt": query}, timeout=Settings.http_timeout())
     try:
-        return response.json()
-    except ValueError as e:
-        text = shorten(response.text.strip(), 200)
-        raise ToolError(
-            f"CrateDB answered HTTP {response.status_code}" + (f": {text}" if text else ".")
-        ) from e
+        answer = response.json()
+    except ValueError:
+        answer = None
+    if has_crate_shape(answer, response.is_success):
+        return answer
+    text = shorten(response.text.strip(), 200)
+    raise ToolError(
+        f"CrateDB answered HTTP {response.status_code}" + (f": {text}" if text else ".")
+    )
+
+
+def has_crate_shape(answer: t.Any, success: bool) -> bool:
+    """Tell whether `answer` is a result or an error as CrateDB writes them."""
+    if not isinstance(answer, dict):
+        return False
+    if "error" not in answer:
+        return success
+    error = answer["error"]
+    return isinstance(error, dict) and "message" in error and "code" in error
 
 
 def connection_failure_reason(failure: httpx.TransportError) -> str:
