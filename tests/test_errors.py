@@ -69,6 +69,34 @@ def test_timeout_fails_the_call_with_advice_only_for_the_model_query(
 
 
 @pytest.mark.parametrize(
+    ("failure", "message"),
+    [
+        (
+            httpx.ConnectError("[Errno 111] Connection refused"),
+            "The connection to CrateDB failed: Connection refused.",
+        ),
+        (
+            httpx.ConnectError("[Errno -2] Name or service not known"),
+            "The connection to CrateDB failed: Name or service not known.",
+        ),
+        (httpx.ConnectTimeout("timed out"), "The connection to CrateDB failed: timed out."),
+        (httpx.ReadError(""), "The connection to CrateDB failed: ReadError."),
+    ],
+    ids=["refused", "unknown-host", "connect-timeout", "no-reason"],
+)
+def test_failed_connection_fails_the_call_without_advice_to_narrow_the_query(
+    mocker, answer_with, failure, message
+):
+    mocker.patch.object(tool, "HTTP_URL", "http://mcp:s3cret-pw@crate.example:4200")
+
+    def fail(request):
+        raise failure
+
+    answer_with(fail)
+    assert call("query_sql", {"query": "SELECT 1"}) == (True, message)
+
+
+@pytest.mark.parametrize(
     ("status", "body", "content_type", "message"),
     [
         (

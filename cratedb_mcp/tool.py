@@ -1,4 +1,5 @@
 import contextlib
+import re
 import typing as t
 
 import httpx
@@ -41,14 +42,21 @@ def query_cratedb(query: str) -> dict:
         ) from e
 
 
+def connection_failure_reason(failure: httpx.TransportError) -> str:
+    """Name why the connection failed, without the cluster address."""
+    return re.sub(r"^\[Errno -?\d+\] ", "", str(failure)).rstrip(".") or type(failure).__name__
+
+
 def query_result(query: str) -> dict:
     """Run `query` and return its result, raising CrateDB's error."""
     try:
         result = query_cratedb(query)
-    except httpx.TimeoutException as e:
+    except httpx.ReadTimeout as e:
         raise StatementTimeout(
             f"CrateDB did not answer within the {Settings.http_timeout():g}-second timeout."
         ) from e
+    except httpx.TransportError as e:
+        raise ToolError(f"The connection to CrateDB failed: {connection_failure_reason(e)}.") from e
     if "error" in result:
         raise CrateError(f"{result['error']['message']} (error code {result['error']['code']})")
     return result
