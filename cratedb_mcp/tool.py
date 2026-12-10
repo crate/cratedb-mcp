@@ -145,8 +145,10 @@ def query_sql(query: str, limit: t.Optional[t.Annotated[int, Field(ge=1)]] = Non
     Select only the columns you need (avoid `SELECT *`) and,
     where appropriate, add a `LIMIT` clause to keep result sets concise.
     The result holds at most as many rows as the server's row cap, 1000 by
-    default, or as `limit` when it is lower. `rows_returned` counts its
-    rows. When rows are cut, `truncated` is true and `note` says why.
+    default, or as `limit` when it is lower. Both cut the rows after CrateDB
+    has run the query and sent all of them, so only a `LIMIT` clause in the
+    query makes the query cheaper. `rows_returned` counts the rows of the
+    result. When rows are cut, `truncated` is true and `note` says why.
     """
     with read_only_check():
         permitted = sql_is_permitted(query)
