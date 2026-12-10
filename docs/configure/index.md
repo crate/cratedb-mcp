@@ -65,6 +65,9 @@ export CRATEDB_MCP_MAX_ROWS=1000
 export CRATEDB_MCP_MAX_CHARS=50000
 ```
 
+The server ignores a cap that is not a whole number above zero: it warns and uses
+the default.
+
 ## Configure HTTP access
 
 Over HTTP, the server requires a bearer token, and refuses to start without one.

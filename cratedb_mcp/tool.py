@@ -185,7 +185,7 @@ def bound_rows(
     in the character cap. Say which cut them, with `char_advice` in place of `advice` for the
     character cap and no advice for `limit`.
     """
-    row_cap, char_cap = max(1, row_cap), Settings.max_chars()
+    char_cap = Settings.max_chars()
     reason = f"an answer holds at most {row_cap} of them"
     if limit is not None and limit <= row_cap:
         row_cap, advice, reason = limit, "", f"`limit` asks for {limit} of them"
