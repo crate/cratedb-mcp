@@ -90,10 +90,6 @@ def test_query_sql_shows_no_row_when_the_first_row_alone_passes_the_character_ca
     )
 
 
-def count(query):
-    return query_cratedb(query)["rows"][0][0]
-
-
 @pytest.fixture(scope="module")
 def partitions():
     query_cratedb("DROP TABLE IF EXISTS testdrive_bounds.readings")
@@ -110,7 +106,7 @@ def partitions():
 def test_cluster_health_cuts_rows_at_the_row_cap(mocker, partitions):
     mocker.patch.dict(os.environ, {"CRATEDB_MCP_MAX_ROWS": "2"})
     result = get_cluster_health()
-    total = count("SELECT count(*) FROM sys.health")
+    total = query_cratedb("SELECT count(*) FROM sys.health")["rows"][0][0]
     assert len(result.rows) == 2
     assert result.truncated is True
     assert result.note.startswith(

@@ -42,12 +42,8 @@ Changes:
 - MCP: A query that times out tells the model to narrow it instead of retrying
 - MCP: `query_sql`, `get_cluster_health` and `get_cratedb_documentation_index` declare
   the fields of their results
-- MCP: `query_sql` returns at most 1,000 rows and 50,000 characters of rows, counts its
-  rows in `rows_returned`, marks a cut result with `truncated` and a `note`, and takes
-  `limit` for fewer rows. `CRATEDB_MCP_MAX_ROWS` and `CRATEDB_MCP_MAX_CHARS` change the
-  defaults
-- MCP: `get_cluster_health` cuts its answer to the result caps, says so in `truncated`
-  and `note`, and counts its rows in `rows_returned`
+- MCP: `query_sql` cuts its result to 1,000 rows and 50,000 characters, and takes `limit`
+- MCP: `get_cluster_health` cuts its result to the same caps
 - Security: Over HTTP, the server requires the bearer token from
   `CRATEDB_MCP_AUTH_TOKEN` and refuses to start without one, unless
   `CRATEDB_MCP_AUTH_DISABLED=true` is set

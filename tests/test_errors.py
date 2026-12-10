@@ -158,15 +158,9 @@ def test_long_crate_error_is_cut_to_the_character_cap(mocker):
     assert code == "4000)"
 
 
-@pytest.mark.parametrize(
-    ("name", "arguments"),
-    [
-        ("query_sql", {"query": "SELECT x FROM generate_series(1, 150) AS t(x)"}),
-    ],
-)
-def test_cut_result_succeeds_and_says_so(mocker, name, arguments):
+def test_cut_result_succeeds_and_says_so(mocker):
     mocker.patch.dict(os.environ, {"CRATEDB_MCP_MAX_ROWS": "2", "CRATEDB_MCP_MAX_CHARS": "200"})
-    is_error, text = call(name, arguments)
+    is_error, text = call("query_sql", {"query": "SELECT x FROM generate_series(1, 150) AS t(x)"})
     assert is_error is False
     assert '"truncated":true' in text
     assert '"note":' in text
