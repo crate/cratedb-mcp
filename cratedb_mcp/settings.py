@@ -6,6 +6,22 @@ from attr.converters import to_bool
 HTTP_URL: str = os.getenv("CRATEDB_CLUSTER_URL", "http://localhost:4200")
 
 
+def positive_int(name: str, default: int) -> int:
+    """Return the whole number above zero in the environment variable `name`, or `default`."""
+    try:
+        number = int(os.getenv(name, default))
+        if number < 1:
+            raise ValueError(f"{number} is below 1")
+    except ValueError as e:
+        warnings.warn(
+            f"Environment variable `{name}` invalid: {e}. Using default value: {default}.",
+            category=UserWarning,
+            stacklevel=3,
+        )
+        return default
+    return number
+
+
 class Settings:
     """
     Application settings bundle.
@@ -74,3 +90,17 @@ class Settings:
                 stacklevel=2,
             )
             return ttl
+
+    @staticmethod
+    def max_rows(rows: int = 1000) -> int:
+        """
+        Return the row cap of the tools that cut their answers by rows.
+        """
+        return positive_int("CRATEDB_MCP_MAX_ROWS", rows)
+
+    @staticmethod
+    def max_chars(chars: int = 50_000) -> int:
+        """
+        Return the character cap of the tools that cut their answers.
+        """
+        return positive_int("CRATEDB_MCP_MAX_CHARS", chars)
