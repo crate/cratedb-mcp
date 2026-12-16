@@ -106,20 +106,11 @@ def test_list_tables_explains_an_unknown_schema():
     assert result.structured_content == {"tables": [], "truncated": False, "note": note}
 
 
-def test_describe_table_returns_definition_and_storage():
+def test_describe_table_returns_the_definition():
     description = describe_table(SCHEMA, "sensors")
     assert description.kind == "table"
     assert '"value" DOUBLE PRECISION' in description.definition
     assert 'PARTITIONED BY ("day")' in description.definition
-    assert description.records == 2
-    assert description.partitions == 2
-    assert description.primary_shards == 4
-
-
-def test_describe_table_counts_no_partitions_of_an_unpartitioned_table():
-    description = describe_table(SCHEMA, "archive")
-    assert description.primary_shards == 1
-    assert description.partitions == 0
 
 
 def test_blob_table_is_listed_and_described():
@@ -129,15 +120,12 @@ def test_blob_table_is_listed_and_described():
     ]
     description = describe_table("blob", "testdrive_discovery_blobs")
     assert description.definition == "digest text\nlast_modified timestamp with time zone"
-    assert description.primary_shards == 2
-    assert description.records == 0
 
 
 def test_describe_view_returns_its_query():
     description = describe_table(SCHEMA, "sensors_view")
     assert description.kind == "view"
     assert "sensors" in description.definition
-    assert description.records is None
     assert description.model_dump(mode="json").keys() == {
         "schema_name",
         "name",
@@ -175,23 +163,3 @@ def test_describe_unknown_table_fails():
     with pytest.raises(ToolError) as ex:
         describe_table(SCHEMA, 'sensors"; DROP TABLE sensors; --')
     assert ex.match("Table or view not found")
-
-
-def test_describe_table_without_access_to_sys_shards(mocker):
-    real_query = tool.query_cratedb
-
-    def refuse_sys(query, args=None):
-        if "sys.shards" in query:
-            return {
-                "error": {"message": "SchemaUnknownException[Schema 'sys' unknown]", "code": 4045}
-            }
-        return real_query(query, args)
-
-    mocker.patch.object(tool, "query_cratedb", side_effect=refuse_sys)
-    description = describe_table(SCHEMA, "sensors")
-    assert 'PARTITIONED BY ("day")' in description.definition
-    assert description.records is None
-    assert description.note == (
-        "The shard, record, size and partition counts are missing, because reading sys.shards "
-        "failed: SchemaUnknownException[Schema 'sys' unknown] (error code 4045)"
-    )

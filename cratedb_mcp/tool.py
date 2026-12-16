@@ -263,10 +263,6 @@ class TableDescription(BaseModel):
     name: str
     kind: str
     definition: str
-    primary_shards: t.Optional[int] = absent()
-    records: t.Optional[int] = absent()
-    size_bytes: t.Optional[int] = absent()
-    partitions: t.Optional[int] = absent()
     truncated: bool = False
     note: t.Optional[str] = absent()
 
@@ -338,12 +334,9 @@ def list_tables(schema: str, pattern: t.Optional[str] = None) -> TableList:
 def describe_table(schema: str, table: str) -> TableDescription:
     """
     Describe one table or view. For a table, return its CREATE TABLE statement
-    (columns, types, primary key, sharding and partitioning) with the number of its
-    primary shards across all partitions, its record count, the size in bytes of its
-    primary shards (replicas are not counted) and its partition count.
-    For a view, return its query. For a foreign table or a system table, return its
-    columns and types. For a blob table (schema blob), return its columns and types with
-    the primary shard count, record count and primary shard size in bytes.
+    (columns, types, primary key, sharding and partitioning).
+    For a view, return its query. For a foreign table, a system table or a blob
+    table (schema blob), return its columns and types.
     """
     description = table_description(schema, table)
     char_cap = Settings.max_chars()
@@ -368,7 +361,7 @@ def column_list(schema: str, table: str) -> str:
 
 
 def table_description(schema: str, table: str) -> TableDescription:
-    """Read the definition of one table or view, and the storage counts of a table."""
+    """Read the definition of one table or view."""
     rows = query_rows(Queries.TABLE_TYPE, [schema, table])
     if not rows:
         raise ToolError(
@@ -391,23 +384,7 @@ def table_description(schema: str, table: str) -> TableDescription:
     else:
         statement = f"SHOW CREATE TABLE {quote_identifier(schema)}.{quote_identifier(table)}"
         definition = query_rows(statement)[0][0]
-    description = TableDescription(schema_name=schema, name=table, kind=kind, definition=definition)
-    # A user granted access to single schemas cannot read `sys.shards`.
-    try:
-        storage = query_rows(Queries.TABLE_STORAGE, [schema, table])[0]
-    except CrateError as e:
-        description.note = (
-            "The shard, record, size and partition counts are missing, because reading "
-            f"sys.shards failed: {e}"
-        )
-        return description
-    (
-        description.primary_shards,
-        description.records,
-        description.size_bytes,
-        description.partitions,
-    ) = storage
-    return description
+    return TableDescription(schema_name=schema, name=table, kind=kind, definition=definition)
 
 
 # ------------------------------------------

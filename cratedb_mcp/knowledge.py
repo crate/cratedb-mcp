@@ -40,14 +40,6 @@ FROM information_schema.columns
 WHERE table_schema = ? AND table_name = ?
 ORDER BY ordinal_position, column_name
     """
-    TABLE_STORAGE = """
-SELECT count(*) AS primary_shards,
-       sum(num_docs) AS records,
-       sum(size) AS size_bytes,
-       count(DISTINCT partition_ident) FILTER (WHERE partition_ident <> '') AS partitions
-FROM sys.shards
-WHERE schema_name = ? AND table_name = ? AND "primary"
-    """
     HEALTH = """SELECT health,
            missing_shards,
            partition_ident,
