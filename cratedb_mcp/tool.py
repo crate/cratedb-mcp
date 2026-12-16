@@ -387,6 +387,53 @@ def table_description(schema: str, table: str) -> TableDescription:
     return TableDescription(schema_name=schema, name=table, kind=kind, definition=definition)
 
 
+def get_table_columns() -> dict:
+    """
+    Deprecated: use `list_schemas`, `list_tables` and `describe_table` instead.
+    Return schema and column information for all tables stored in CrateDB from
+    its `information_schema` table. Use it to discover database entities you are
+    unfamiliar with, the column names are crucial for correctly formulating SQL
+    queries.
+
+    The returned fields are table_schema, table_name, column_name,
+    data_type, is_nullable, and column_default.
+
+    The returned sections are:
+    - user tables: includes all user-defined tables without system tables
+    - system tables: `information_schema`, `pg_catalog`, and `sys`.
+
+    """
+
+    variants = {
+        "user": """
+            table_schema != 'information_schema' AND
+            table_schema != 'pg_catalog' AND
+            table_schema != 'sys'
+        """,
+        "information_schema": "table_schema = 'information_schema'",
+        "pg_catalog": "table_schema = 'pg_catalog'",
+        "sys": "table_schema = 'sys'",
+    }
+
+    response = {}
+    for variant, where in variants.items():
+        query = Queries.TABLES_COLUMNS.format(where=where)
+        response[variant] = query_result(query)
+    return response
+
+
+def get_table_metadata() -> dict:
+    """
+    Deprecated: use `list_schemas`, `list_tables` and `describe_table` instead.
+    Return table metadata for all tables stored in CrateDB.
+    Return an aggregation of schema:tables, e.g.: {'doc': [{name:'mytable', ...}, ...]}
+
+    The tables have metadata datapoints like replicas, shards,
+    name, version, total_shards, total_records.
+    """
+    return query_result(Queries.TABLES_METADATA)
+
+
 # ------------------------------------------
 #          Documentation inquiry
 # ------------------------------------------

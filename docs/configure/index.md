@@ -124,6 +124,8 @@ user holds `DQL` on single schemas only, as in the example.
 | Tool | Needs | With `DQL` on single schemas |
 |---|---|---|
 | `query_sql` | `DQL` on the tables it queries | Rows of those tables. For any other table, CrateDB's error, such as `Schema 'sys' unknown` |
+| `get_table_columns` | `DQL` on the tables. Deprecated | The columns of the tables in those schemas, and empty sections for `information_schema`, `pg_catalog` and `sys` |
+| `get_table_metadata` | `DQL` on the tables, and on `sys`. Deprecated | CrateDB's error `Schema 'sys' unknown` |
 | `list_schemas` | `DQL` on a schema, to list it | Only those schemas, also with `include_system` |
 | `list_tables` | `DQL` on the schema | The tables and views of those schemas, and none for any other schema |
 | `describe_table` | `DQL` on the table | The definition. A table in any other schema is not found |

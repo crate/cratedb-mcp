@@ -25,7 +25,7 @@ def tool_hints():
 
 def test_tools_declare_title_and_read_only_hints():
     tools = tool_hints()
-    assert len(tools) == 7
+    assert len(tools) == 9
     for name, (title, hints) in tools.items():
         assert title, name
         assert hints["readOnlyHint"] is True, name
@@ -39,6 +39,14 @@ def test_discovery_tools_carry_description_and_tag():
     for name in ("list_schemas", "list_tables", "describe_table"):
         assert tools[name].description, name
         assert tools[name].meta["fastmcp"]["tags"] == ["text-to-sql"], name
+
+
+def test_deprecated_tools_say_so_and_name_their_replacements():
+    tools = {tool.name: tool for tool in list_tools()}
+    for name in ("get_table_columns", "get_table_metadata"):
+        assert tools[name].description.strip().startswith("Deprecated"), name
+        for replacement in ("list_schemas", "list_tables", "describe_table"):
+            assert f"`{replacement}`" in tools[name].description, name
 
 
 def test_query_sql_hints_follow_permit_all_statements(mocker):
