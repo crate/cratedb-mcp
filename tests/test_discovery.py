@@ -52,7 +52,7 @@ def sensors():
 
 def test_list_schemas_counts_tables_and_views():
     schemas = {schema.schema_name: schema for schema in list_schemas().schemas}
-    assert schemas[SCHEMA].tables == 2
+    assert schemas[SCHEMA].tables == 3
     assert schemas[SCHEMA].views == 1
     assert not {"sys", "information_schema", "pg_catalog"} & schemas.keys()
 

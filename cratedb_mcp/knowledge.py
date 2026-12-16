@@ -11,7 +11,7 @@ from cratedb_mcp.settings import Settings
 class Queries:
     SCHEMAS = """
 SELECT table_schema,
-       count(*) FILTER (WHERE table_type = 'BASE TABLE') AS tables,
+       count(*) FILTER (WHERE table_type IN ('BASE TABLE', 'FOREIGN')) AS tables,
        count(*) FILTER (WHERE table_type = 'VIEW') AS views
 FROM information_schema.tables
 {where}

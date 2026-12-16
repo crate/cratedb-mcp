@@ -282,9 +282,9 @@ def exclude_system_schemas(column: str) -> t.Tuple[str, t.List[t.Any]]:
 def list_schemas(include_system: bool = False) -> SchemaList:
     """
     List the schemas that hold tables or views, with how many of each.
-    Start here to find out where the data lives. The system schemas
-    information_schema, pg_catalog and sys are left out unless
-    `include_system` is true.
+    Foreign tables count as tables. Start here to find out where the data
+    lives. The system schemas information_schema, pg_catalog and sys are left
+    out unless `include_system` is true.
     """
     where = ""
     args: t.List[t.Any] = []
