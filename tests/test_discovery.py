@@ -39,7 +39,8 @@ def sensors():
         "OPTIONS (url 'jdbc:postgresql://localhost:5432/')"
     )
     query_cratedb(
-        "CREATE FOREIGN TABLE testdrive_discovery.remote_readings (id INT) "
+        "CREATE FOREIGN TABLE testdrive_discovery.remote_readings "
+        "(id INT, value DOUBLE, day TIMESTAMP) "
         "SERVER testdrive_discovery_server OPTIONS (schema_name 'public')"
     )
     query_cratedb(
@@ -146,12 +147,13 @@ def test_describe_view_returns_its_query():
     }
 
 
-def test_describe_foreign_table_orders_columns_by_ordinal_position(mocker):
-    spy = mocker.spy(tool, "query_cratedb")
+def test_describe_foreign_table_lists_its_columns_by_name():
     description = describe_table(SCHEMA, "remote_readings")
-    assert description.definition.splitlines() == ["id integer"]
-    statements = [call.args[0] for call in spy.call_args_list]
-    assert any("ORDER BY ordinal_position" in statement for statement in statements)
+    assert description.definition.splitlines() == [
+        "day timestamp without time zone",
+        "id integer",
+        "value double precision",
+    ]
 
 
 def test_describe_system_table_returns_columns():

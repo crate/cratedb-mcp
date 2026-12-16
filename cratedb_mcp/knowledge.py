@@ -38,7 +38,7 @@ WHERE table_schema = ? AND table_name = ?
 SELECT column_name, data_type
 FROM information_schema.columns
 WHERE table_schema = ? AND table_name = ?
-ORDER BY ordinal_position
+ORDER BY ordinal_position, column_name
     """
     TABLE_STORAGE = """
 SELECT count(*) AS primary_shards,
