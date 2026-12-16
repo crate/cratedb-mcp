@@ -338,11 +338,12 @@ def list_tables(schema: str, pattern: t.Optional[str] = None) -> TableList:
 def describe_table(schema: str, table: str) -> TableDescription:
     """
     Describe one table or view. For a table, return its CREATE TABLE statement
-    (columns, types, primary key, sharding and partitioning) with its primary
-    shards across all partitions, record count, size in bytes and partition count.
-    For a view, return its query. For a system table, return its columns and types. For a blob
-    table (schema blob), return its columns and types with the shard count, record
-    count and size in bytes.
+    (columns, types, primary key, sharding and partitioning) with the number of its
+    primary shards across all partitions, its record count, the size in bytes of its
+    primary shards (replicas are not counted) and its partition count.
+    For a view, return its query. For a foreign table or a system table, return its
+    columns and types. For a blob table (schema blob), return its columns and types with
+    the primary shard count, record count and primary shard size in bytes.
     """
     description = table_description(schema, table)
     char_cap = Settings.max_chars()
