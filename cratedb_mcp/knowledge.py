@@ -9,6 +9,37 @@ from cratedb_mcp.settings import Settings
 
 
 class Queries:
+    SCHEMAS = """
+SELECT table_schema,
+       count(*) FILTER (WHERE table_type IN ('BASE TABLE', 'FOREIGN')) AS tables,
+       count(*) FILTER (WHERE table_type = 'VIEW') AS views
+FROM information_schema.tables
+{where}
+GROUP BY table_schema
+ORDER BY table_schema
+    """
+    TABLES = """
+SELECT table_name, table_type
+FROM information_schema.tables
+WHERE table_schema = ? {pattern}
+ORDER BY table_name
+    """
+    TABLE_TYPE = """
+SELECT table_type
+FROM information_schema.tables
+WHERE table_schema = ? AND table_name = ?
+    """
+    VIEW_DEFINITION = """
+SELECT view_definition
+FROM information_schema.views
+WHERE table_schema = ? AND table_name = ?
+    """
+    COLUMNS = """
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_schema = ? AND table_name = ?
+ORDER BY ordinal_position, column_name
+    """
     TABLES_COLUMNS = """
 SELECT
     c.table_schema,

@@ -44,6 +44,10 @@ Changes:
   the fields of their results
 - MCP: `query_sql` cuts its result to 1,000 rows and 50,000 characters, and takes `limit`
 - MCP: `get_cluster_health` cuts its result to the same caps
+- MCP: Added `list_schemas`, `list_tables` and `describe_table`, which find tables
+  step by step and return typed results
+- MCP: `list_schemas` and `list_tables` cut their rows to the result caps, and
+  `describe_table` cuts a long definition. Each says so in `truncated` and `note`
 - Security: Over HTTP, the server requires the bearer token from
   `CRATEDB_MCP_AUTH_TOKEN` and refuses to start without one, unless
   `CRATEDB_MCP_AUTH_DISABLED=true` is set
@@ -52,6 +56,8 @@ Changes:
   refuses foreign browser origins (403) unless named in `CRATEDB_MCP_ALLOWED_ORIGINS`
 - HTTP: Added `GET /health` for liveness probes
 - CLI: Deprecated the `sse` transport, as the MCP specification does
+- MCP: Deprecated `get_table_columns` and `get_table_metadata` in favour of `list_schemas`,
+  `list_tables` and `describe_table`. The next minor release removes them
 
 ## v0.1.3 - 2026-11-12
 - MCP: Permitted `fetch_cratedb_docs` to read from docs.cratedb.com, the new home of
