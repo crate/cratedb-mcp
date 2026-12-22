@@ -50,6 +50,7 @@ Changes:
   `describe_table` cuts a long definition. Each says so in `truncated` and `note`
 - MCP: `query_sql` runs `SHOW` and `VALUES` statements beside `SELECT` and `WITH`, and
   an `EXPLAIN` of a `SELECT`, `WITH` or `VALUES` statement
+- Dependencies: Updated to `sqlparse>=0.6.1`, earlier versions had vulnerabilities
 - Security: Over HTTP, the server requires the bearer token from
   `CRATEDB_MCP_AUTH_TOKEN` and refuses to start without one, unless
   `CRATEDB_MCP_AUTH_DISABLED=true` is set
