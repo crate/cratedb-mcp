@@ -29,7 +29,8 @@ def call(name, arguments):
         (
             "query_sql",
             {"query": "DELETE FROM doc.unknown_table"},
-            "Only queries that have a SELECT statement are allowed.",
+            "Only one SELECT, WITH, VALUES or SHOW statement, or an EXPLAIN of a SELECT, WITH or "
+            "VALUES statement, is allowed.",
         ),
         (
             "query_sql",

@@ -161,7 +161,10 @@ def query_sql(query: str, limit: t.Optional[t.Annotated[int, Field(ge=1)]] = Non
     with read_only_check():
         permitted = sql_is_permitted(query)
     if not permitted:
-        raise ToolError("Only queries that have a SELECT statement are allowed.")
+        raise ToolError(
+            "Only one SELECT, WITH, VALUES or SHOW statement, or an EXPLAIN of a SELECT, "
+            "WITH or VALUES statement, is allowed."
+        )
     result = run_query(query)
     rows, note = bound_rows(
         result["rows"],
