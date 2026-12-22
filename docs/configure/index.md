@@ -145,6 +145,10 @@ statement, or an `EXPLAIN` of a `SELECT`, `WITH` or `VALUES` statement.
 `EXPLAIN ANALYZE` runs the query. A call with any other statement,
 `COPY` included, fails, unless the `CRATEDB_MCP_PERMIT_ALL_STATEMENTS`
 environment variable is set to a truthy value.
+The check also fails statements it cannot analyze: statements with
+more than 10,000 tokens in a list or clause, such as a very long `IN (...)` list,
+or nested more than 100 levels deep. The error names the limit, and the server
+sends no such statement to CrateDB.
 
 ## System prompt customizations
 
