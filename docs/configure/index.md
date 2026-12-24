@@ -139,10 +139,12 @@ export CRATEDB_CLUSTER_URL="https://mcp:YOUR_PASSWORD@example.aks1.westeurope.az
 ```
 When the MCP server is reachable from outside, put it behind a reverse proxy.
 
-The MCP Server also prohibits non-SELECT statements on the application level.
-A call with any other statement fails, unless the
-`CRATEDB_MCP_PERMIT_ALL_STATEMENTS` environment variable is set to a
-truthy value.
+The MCP Server also permits only read statements on the application level:
+a call runs exactly one statement, a `SELECT`, `WITH`, `VALUES` or `SHOW`
+statement, or an `EXPLAIN` of a `SELECT`, `WITH` or `VALUES` statement.
+`EXPLAIN ANALYZE` runs the query. A call with any other statement,
+`COPY` included, fails, unless the `CRATEDB_MCP_PERMIT_ALL_STATEMENTS`
+environment variable is set to a truthy value.
 
 ## System prompt customizations
 
