@@ -126,7 +126,7 @@ def probe():
 @pytest.mark.parametrize("text", ["SELECT 1; {}", r"SELECT 'a\'; {}; --'", r"SELECT 'a\'; {} --'"])
 def test_crate_refuses_second_statement(probe, text, statement):
     result = query_cratedb(text.format(statement))
-    assert "ParsingException" in result["error"]["message"]
+    assert result["error"]["code"] == 4000
     query_cratedb("REFRESH TABLE testdrive_readonly.probe")
     assert query_cratedb("SELECT id FROM testdrive_readonly.probe")["rows"] == [[1]]
 
@@ -139,7 +139,7 @@ def test_crate_refuses_second_statement(probe, text, statement):
     ],
 )
 def test_crate_refuses_select_into(probe, text):
-    assert "ParsingException" in query_cratedb(text)["error"]["message"]
+    assert query_cratedb(text)["error"]["code"] == 4000
     assert (
         "RelationUnknown"
         in query_cratedb("SELECT 1 FROM testdrive_readonly.copy")["error"]["message"]
