@@ -27,11 +27,15 @@ Upgrading from 0.1.x:
   it in `CRATEDB_MCP_ALLOWED_HOSTS`. Others get 421.
 - HTTP: a browser page from another origin gets 403, unless `CRATEDB_MCP_ALLOWED_ORIGINS`
   lists that origin.
+- CLI: `cratedb_mcp/__main__.py` no longer holds the `mcp` object, so `fastmcp run` on that
+  file fails. Start the server with `cratedb-mcp serve` instead.
 
 Changes:
 - OCI: Removed the `cratedb-mcpo` image. Open WebUI 0.6.31 and later connect to
   MCP servers directly, so use the standard image `ghcr.io/crate/cratedb-mcp`
   with `--transport=streamable-http`.
+- CLI: `python -m cratedb_mcp` runs the `cratedb-mcp` command, with the same
+  subcommands and options, instead of exiting without a word
 - Tests: The software tests answer requests for documentation pages and remote
   instructions from memory
 - Dependencies: Updated to FastMCP 4.1, which speaks MCP protocol 2026-07-28
