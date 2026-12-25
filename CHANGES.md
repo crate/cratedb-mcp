@@ -55,6 +55,8 @@ Changes:
 - MCP: `query_sql` runs `SHOW` and `VALUES` statements beside `SELECT` and `WITH`, and
   an `EXPLAIN` of a `SELECT`, `WITH` or `VALUES` statement
 - Dependencies: Updated to `sqlparse>=0.6.1`, earlier versions had vulnerabilities
+- MCP: Statements the read-only check cannot analyze, because they have more than 10,000
+  tokens or nest more than 100 levels, fail with the limit they passed and what to do
 - Security: Over HTTP, the server requires the bearer token from
   `CRATEDB_MCP_AUTH_TOKEN` and refuses to start without one, unless
   `CRATEDB_MCP_AUTH_DISABLED=true` is set
