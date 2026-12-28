@@ -586,7 +586,9 @@ def analyze_table_layout(
     and the sizes and records of the primary shards, without replicas. Closed
     shards appear only in `closed_shards`. `findings` flag shards above 50 GB
     or 200 million records, too many shards under 5 GB, and a cluster near its
-    shard limit. `open_shards` counts only tables the database user may read.
+    shard limit. `unassigned_shards` may include shards that CrateDB is still
+    restoring or copying to a node. `open_shards` counts only tables the
+    database user may read.
     Return at most `max_tables` tables, those furthest past a recommendation
     first, then the largest.
     """
