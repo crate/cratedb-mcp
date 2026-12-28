@@ -44,12 +44,19 @@ def call(name, arguments):
             "Table or view not found: doc.unknown_table. "
             "Names are case-sensitive: list_tables shows the exact spelling.",
         ),
+        (
+            "analyze_table_layout",
+            {"schema": "doc", "table": "unknown_table"},
+            "Table not found: doc.unknown_table. Names are case-sensitive: list_tables shows the "
+            "exact spelling. Views and foreign tables have no shards.",
+        ),
     ],
     ids=[
         "crate-error",
         "refused-statement",
         "unanalyzable-statement",
         "unknown-table",
+        "unknown-table-layout",
     ],
 )
 def test_failed_call_sets_the_error_flag_and_carries_the_message(name, arguments, message):

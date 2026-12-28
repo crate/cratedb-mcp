@@ -135,35 +135,40 @@ LEFT JOIN information_schema.table_partitions p
 WHERE t.table_type = 'BASE TABLE' AND {where}
 GROUP BY t.table_schema, t.table_name, t.number_of_shards, t.number_of_replicas
     """
+    # Unassigned shards have no `closed` flag and are never marked as primary.
     SHARD_LAYOUT = """
 SELECT schema_name, table_name,
-       count(*) FILTER (WHERE "primary") AS primary_shards,
-       count(*) FILTER (WHERE NOT "primary") AS replica_shards,
+       count(*) FILTER (WHERE "primary" AND NOT closed) AS primary_shards,
+       count(*) FILTER (WHERE NOT "primary" AND NOT closed) AS replica_shards,
        count(*) FILTER (WHERE state = 'UNASSIGNED') AS unassigned_shards,
-       sum(num_docs) FILTER (WHERE "primary") AS records,
-       sum(size) FILTER (WHERE "primary") AS size_bytes,
-       avg(size) FILTER (WHERE "primary" AND state <> 'UNASSIGNED') AS avg_shard_bytes,
-       max(size) FILTER (WHERE "primary") AS max_shard_bytes,
-       max(num_docs) FILTER (WHERE "primary") AS max_shard_records
+       count(*) FILTER (WHERE closed) AS closed_shards,
+       sum(num_docs) FILTER (WHERE "primary" AND NOT closed) AS records,
+       sum(size) FILTER (WHERE "primary" AND NOT closed) AS size_bytes,
+       avg(size) FILTER (WHERE "primary" AND NOT closed) AS avg_shard_bytes,
+       max(size) FILTER (WHERE "primary" AND NOT closed) AS max_shard_bytes,
+       max(num_docs) FILTER (WHERE "primary" AND NOT closed) AS max_shard_records
 FROM sys.shards
 WHERE {where}
 GROUP BY schema_name, table_name
     """
-    CPUS = """
-SELECT sum(os_info['available_processors'])
+    NODES = """
+SELECT count(*), sum(os_info['available_processors'])
 FROM sys.nodes
     """
     MAX_SHARDS_PER_NODE = """
 SELECT settings['cluster']['max_shards_per_node']
 FROM sys.cluster
     """
-    BUSIEST_NODE = """
-SELECT count(*) AS shards
+    OPEN_SHARDS = """
+SELECT count(*)
 FROM sys.shards
-WHERE node['id'] IS NOT NULL
-GROUP BY node['id']
-ORDER BY shards DESC
-LIMIT 1
+WHERE coalesce(closed, false) = false
+    """
+    # Unlike `sys.shards`, this check also covers tables the user may not read.
+    NODES_NEAR_SHARD_LIMIT = """
+SELECT count(*)
+FROM sys.node_checks
+WHERE id = 8 AND NOT passed
     """
     HEALTH = """SELECT health,
            missing_shards,

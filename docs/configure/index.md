@@ -133,7 +133,7 @@ user holds `DQL` on single schemas only, as in the example.
 | `get_cratedb_documentation_index` | No right on the database | The documentation index |
 | `fetch_cratedb_docs` | No right on the database | The documentation page |
 | `get_cluster_health` | `DQL` on `sys` | CrateDB's error `Schema 'sys' unknown` |
-| `analyze_table_layout` | `DQL` on the tables, and on `sys` for shard counts, sizes and findings | The tables with their shard and partition settings, without shard counts, sizes and findings, and a note that says so |
+| `analyze_table_layout` | `DQL` on the tables, and on `sys` for shard counts, sizes and findings. `open_shards` counts only tables the user may read | The tables with their shard and partition settings, without shard counts, sizes and findings, and a note that says so |
 
 For a remote cluster, use `https` in the cluster URL.
 ```shell

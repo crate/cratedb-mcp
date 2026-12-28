@@ -103,9 +103,10 @@ RESULT_FIELDS = {
     "get_cratedb_documentation_index": {"result"},
     "get_cluster_health": CRATE_RESULT | {"truncated", "rows_returned", "note"},
     "analyze_table_layout": {
+        "nodes",
         "cpus",
+        "open_shards",
         "max_shards_per_node",
-        "busiest_node_shards",
         "findings",
         "tables",
         "truncated",
