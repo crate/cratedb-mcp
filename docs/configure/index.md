@@ -23,7 +23,8 @@ the timeout for HTTP requests to CrateDB and its documentation resources
 in seconds.
 
 The `CRATEDB_MCP_DOCS_CACHE_TTL` environment variable (default: 3600) defines
-the cache lifetime for documentation resources in seconds.
+the cache lifetime for documentation resources in seconds. The server keeps
+the cache in a file, or in memory when that file cannot be used.
 
 ## Configure transport
 

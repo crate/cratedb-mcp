@@ -48,6 +48,8 @@ Changes:
   the fields of their results
 - MCP: `query_sql` cuts its result to 1,000 rows and 50,000 characters, and takes `limit`
 - MCP: `get_cluster_health` cuts its result to the same caps
+- MCP: The server also starts and fetches documentation where its cache file cannot be
+  written, and keeps the pages in memory there
 - MCP: Added `list_schemas`, `list_tables` and `describe_table`, which find tables
   step by step and return typed results
 - MCP: `list_schemas` and `list_tables` cut their rows to the result caps, and

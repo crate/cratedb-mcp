@@ -1,11 +1,17 @@
 # ruff: noqa: E501
+import logging
+import sqlite3
 import typing as t
 
 import cachetools
+import hishel.httpx
+import httpx
 from cratedb_about import CrateDbKnowledgeOutline
 from cratedb_about.util import get_cache_client
 
 from cratedb_mcp.settings import Settings
+
+logger = logging.getLogger(__name__)
 
 
 class Queries:
@@ -170,7 +176,10 @@ class DocumentationIndex:
     ]
 
     def __init__(self):
-        self.client = get_cache_client(ttl=self.settings.docs_cache_ttl())
+        try:
+            self.client = get_cache_client(ttl=self.settings.docs_cache_ttl())
+        except (OSError, sqlite3.Error) as error:
+            self.cache_in_memory(error)
 
         # Load documentation outline.
         self.outline = CrateDbKnowledgeOutline.load()
@@ -181,6 +190,28 @@ class DocumentationIndex:
         Return outline items, cached for a little bit less than one hour.
         """
         return self.outline.find_items().to_list()
+
+    def cache_in_memory(self, reason: Exception) -> None:
+        """
+        Keep fetched pages in memory, until the server stops.
+        """
+        logger.warning(f"Keeping documentation pages in memory, not in the cache file: {reason}")
+        storage = hishel.SyncSqliteStorage(
+            connection=sqlite3.connect(":memory:", check_same_thread=False),
+            default_ttl=self.settings.docs_cache_ttl(),
+        )
+        self.client = hishel.httpx.SyncCacheClient(storage=storage)
+
+    def get(self, link: str) -> httpx.Response:
+        """
+        Return the response for a documentation page, from the cache when it is there.
+        """
+        timeout = self.settings.http_timeout()
+        try:
+            return self.client.get(link, timeout=timeout, follow_redirects=True)
+        except sqlite3.Error as error:
+            self.cache_in_memory(error)
+            return self.client.get(link, timeout=timeout, follow_redirects=True)
 
     def url_permitted(self, url: str) -> bool:
         """
