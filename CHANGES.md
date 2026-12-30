@@ -19,6 +19,9 @@ Upgrading from 0.1.x:
   matters.
 - Tools: `get_cluster_health` returns at most 1,000 rows, the most severe first.
   `CRATEDB_MCP_MAX_ROWS` changes the cap. Check `truncated` when every row matters.
+- Tools: timestamps and dates are ISO 8601 text instead of milliseconds since 1970, and
+  NUMERIC values are text instead of numbers, except inside an OBJECT value. Clients that
+  calculate with them convert them first.
 - HTTP: set `CRATEDB_MCP_AUTH_TOKEN` and send it as `Authorization: Bearer <token>`, or set
   `CRATEDB_MCP_AUTH_DISABLED=true` for local work. Without either, the server does not
   start. stdio is unchanged.
@@ -48,6 +51,7 @@ Changes:
   the fields of their results
 - MCP: `query_sql` cuts its result to 1,000 rows and 50,000 characters, and takes `limit`
 - MCP: `get_cluster_health` cuts its result to the same caps
+- MCP: `query_sql` returns timestamps, dates and NUMERIC values as text
 - MCP: Added `list_schemas`, `list_tables` and `describe_table`, which find tables
   step by step and return typed results
 - MCP: `list_schemas` and `list_tables` cut their rows to the result caps, and

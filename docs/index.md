@@ -90,6 +90,17 @@ feature provided as-is without warranty or support guarantees. Enterprise
 customers should use this feature at their own discretion.
 :::
 
+### Values
+
+Tools return timestamps and dates as ISO 8601 text, such as `2025-02-06T05:15:36.123Z` for
+`TIMESTAMP WITH TIME ZONE`, the same without `Z` for `TIMESTAMP WITHOUT TIME ZONE`, and
+`2025-02-06` for `DATE`. They return `NUMERIC` values as text with all their digits,
+because most clients would round a long number.
+
+Timestamps outside the years 1 to 9999 stay milliseconds since 1970. Values inside an
+`OBJECT` stay as CrateDB sends them, because CrateDB does not report their types. To get
+a field of an object as text, select it by its path, such as `payload['seen']`.
+
 ### Errors and limits
 
 When a tool cannot do what it was asked, the call fails: its result carries the

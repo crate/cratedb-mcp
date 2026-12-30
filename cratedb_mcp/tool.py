@@ -1,4 +1,5 @@
 import contextlib
+import datetime
 import json
 import re
 import typing as t
@@ -67,6 +68,58 @@ class BoundedResult(CrateResult):
 # ------------------------------------------
 #              Text-to-SQL
 # ------------------------------------------
+# Column types, as CrateDB's HTTP endpoint numbers them. An array is `[100, <element type>]`.
+TIMESTAMP_WITH_TIME_ZONE = 11
+TIMESTAMP_WITHOUT_TIME_ZONE = 15
+NUMERIC = 22
+DATE = 24
+
+EPOCH = datetime.datetime(1970, 1, 1)
+
+
+class Digits(float):
+    """A float that also holds the digits CrateDB sent."""
+
+    text: str
+
+    def __new__(cls, text: str) -> "Digits":
+        number = super().__new__(cls, text)
+        number.text = text
+        return number
+
+
+def as_text(value: t.Any, column_type: int) -> t.Any:
+    """Return a timestamp or date as ISO 8601 text, and a NUMERIC value as CrateDB's digits."""
+    if isinstance(value, list):
+        return [as_text(item, column_type) for item in value]
+    if not isinstance(value, (int, float)):
+        # NULL, or a whole object: CrateDB 5.10 declares `RETURNING items['seen']` as timestamps
+        # and sends the objects of the array.
+        return value
+    if column_type == NUMERIC:
+        return value.text if isinstance(value, Digits) else str(value)
+    try:
+        moment = EPOCH + datetime.timedelta(milliseconds=value)
+    except OverflowError:
+        # Python has no dates outside the years 1 to 9999.
+        return value
+    if column_type == DATE:
+        return moment.date().isoformat()
+    zone = "Z" if column_type == TIMESTAMP_WITH_TIME_ZONE else ""
+    return moment.isoformat(timespec="milliseconds") + zone
+
+
+def convert_values(answer: dict) -> dict:
+    """Turn timestamps, dates and NUMERIC values in `answer` into text, by the column types."""
+    for index, column_type in enumerate(answer.pop("col_types", [])):
+        while isinstance(column_type, list):
+            column_type = column_type[1]
+        if column_type in (TIMESTAMP_WITH_TIME_ZONE, TIMESTAMP_WITHOUT_TIME_ZONE, NUMERIC, DATE):
+            for row in answer["rows"]:
+                row[index] = as_text(row[index], column_type)
+    return answer
+
+
 def query_cratedb(query: str, args: t.Optional[t.List[t.Any]] = None) -> dict:
     """Send the SQL `query` to the configured CrateDB server and return the result."""
     url = HTTP_URL
@@ -76,13 +129,13 @@ def query_cratedb(query: str, args: t.Optional[t.List[t.Any]] = None) -> dict:
     payload: t.Dict[str, t.Any] = {"stmt": query}
     if args is not None:
         payload["args"] = args
-    response = httpx.post(f"{url}/_sql", json=payload, timeout=Settings.http_timeout())
+    response = httpx.post(f"{url}/_sql?types", json=payload, timeout=Settings.http_timeout())
     try:
-        answer = response.json()
+        answer = json.loads(response.content, parse_float=Digits)
     except ValueError:
         answer = None
     if has_crate_shape(answer, response.is_success):
-        return answer
+        return convert_values(answer)
     text = shorten(response.text.strip(), 200)
     raise ToolError(
         f"CrateDB answered HTTP {response.status_code}" + (f": {text}" if text else ".")
@@ -174,6 +227,10 @@ def query_sql(query: str, limit: t.Optional[t.Annotated[int, Field(ge=1)]] = Non
     has run the query and sent all of them, so only a `LIMIT` clause in the
     query makes the query cheaper. `rows_returned` counts the rows of the
     result. When rows are cut, `truncated` is true and `note` says why.
+    Timestamps and dates are ISO 8601 text, and NUMERIC values are text with
+    all their digits. Inside an OBJECT value, timestamps stay milliseconds
+    since 1970 and NUMERIC values can lose digits: select such a field by its
+    path, as in `payload['seen']`, to get it as text.
     """
     with read_only_check():
         permitted = sql_is_permitted(query)
