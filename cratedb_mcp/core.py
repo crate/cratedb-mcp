@@ -12,6 +12,7 @@ from cratedb_mcp.settings import Settings
 
 from . import __appname__, __version__
 from .tool import (
+    analyze_table_layout,
     describe_table,
     fetch_cratedb_docs,
     get_cluster_health,
@@ -133,6 +134,15 @@ class CrateDbMcp:
                 fn=get_table_metadata,
                 description=get_table_metadata.__doc__,
                 title="Show table metadata",
+                annotations=READ_ONLY,
+                tags={"text-to-sql"},
+            )
+        )
+        self.mcp.add_tool(
+            Tool.from_function(
+                fn=analyze_table_layout,
+                description=analyze_table_layout.__doc__,
+                title="Analyze table layout",
                 annotations=READ_ONLY,
                 tags={"text-to-sql"},
             )

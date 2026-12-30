@@ -6,6 +6,7 @@ You have the following tools available:
 - `list_schemas`: List the schemas that hold tables or views.
 - `list_tables`: List the tables and views of one schema.
 - `describe_table`: Describe one table or view: its columns and types, and for a table its keys, sharding and partitioning.
+- `analyze_table_layout`: Compare the shards and partitions of tables with CrateDB's sharding recommendations. Use it when tables are slow or the cluster has too many shards.
 - `query_sql`: Execute an SQL query on CrateDB and return the results. Select only the columns you need (avoid `SELECT *`) and, where appropriate, add a `LIMIT` clause to keep result sets concise.
 - `get_table_columns`: Deprecated, use `list_schemas`, `list_tables` and `describe_table` instead.
 - `get_table_metadata`: Deprecated, use `list_schemas`, `list_tables` and `describe_table` instead.

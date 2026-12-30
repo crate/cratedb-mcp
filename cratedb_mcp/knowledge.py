@@ -126,6 +126,50 @@ WITH partitions_health AS (SELECT table_name,
                ELSE 1 END,
              table_schema;
 """
+    TABLE_LAYOUT = """
+SELECT t.table_schema, t.table_name, t.number_of_shards, t.number_of_replicas,
+       count(p.partition_ident) AS partitions
+FROM information_schema.tables t
+LEFT JOIN information_schema.table_partitions p
+       ON p.table_schema = t.table_schema AND p.table_name = t.table_name
+WHERE t.table_type = 'BASE TABLE' AND {where}
+GROUP BY t.table_schema, t.table_name, t.number_of_shards, t.number_of_replicas
+    """
+    # Unassigned shards have no `closed` flag and are never marked as primary.
+    SHARD_LAYOUT = """
+SELECT schema_name, table_name,
+       count(*) FILTER (WHERE "primary" AND NOT closed) AS primary_shards,
+       count(*) FILTER (WHERE NOT "primary" AND NOT closed) AS replica_shards,
+       count(*) FILTER (WHERE state = 'UNASSIGNED') AS unassigned_shards,
+       count(*) FILTER (WHERE closed) AS closed_shards,
+       sum(num_docs) FILTER (WHERE "primary" AND NOT closed) AS records,
+       sum(size) FILTER (WHERE "primary" AND NOT closed) AS size_bytes,
+       avg(size) FILTER (WHERE "primary" AND NOT closed) AS avg_shard_bytes,
+       max(size) FILTER (WHERE "primary" AND NOT closed) AS max_shard_bytes,
+       max(num_docs) FILTER (WHERE "primary" AND NOT closed) AS max_shard_records
+FROM sys.shards
+WHERE {where}
+GROUP BY schema_name, table_name
+    """
+    NODES = """
+SELECT count(*), sum(os_info['available_processors'])
+FROM sys.nodes
+    """
+    MAX_SHARDS_PER_NODE = """
+SELECT settings['cluster']['max_shards_per_node']
+FROM sys.cluster
+    """
+    OPEN_SHARDS = """
+SELECT count(*)
+FROM sys.shards
+WHERE coalesce(closed, false) = false
+    """
+    # Unlike `sys.shards`, this check also covers tables the user may not read.
+    NODES_NEAR_SHARD_LIMIT = """
+SELECT count(*)
+FROM sys.node_checks
+WHERE id = 8 AND NOT passed
+    """
     HEALTH = """SELECT health,
            missing_shards,
            partition_ident,

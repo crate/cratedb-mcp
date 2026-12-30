@@ -30,6 +30,7 @@ CrateDB MCP Server.
         "list_schemas",
         "list_tables",
         "describe_table",
+        "analyze_table_layout",
         "query_sql",
         "get_cratedb_documentation_index",
         "fetch_cratedb_docs"

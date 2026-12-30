@@ -56,6 +56,8 @@ Changes:
   step by step and return typed results
 - MCP: `list_schemas` and `list_tables` cut their rows to the result caps, and
   `describe_table` cuts a long definition. Each says so in `truncated` and `note`
+- MCP: Added `analyze_table_layout`, which reports the shards, shard sizes, records
+  per shard and partitions of tables, with findings against CrateDB's sharding guidance
 - MCP: `query_sql` runs `SHOW` and `VALUES` statements beside `SELECT` and `WITH`, and
   an `EXPLAIN` of a `SELECT`, `WITH` or `VALUES` statement
 - Dependencies: Updated to `sqlparse>=0.6.1`, earlier versions had vulnerabilities
